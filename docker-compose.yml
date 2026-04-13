@@ -3,29 +3,12 @@ services:
     build: ./browser
     ports:
       - "9222:9222"
+      - "4713:4713"
     shm_size: 2gb
+    environment:
+      - PULSE_SERVER=unix:/run/pulse/native
     healthcheck:
       test: ["CMD", "curl", "-f", "http://localhost:9222/json/version"]
       interval: 5s
       timeout: 5s
       retries: 5
-    networks:
-      - sandbox
-
-  agent-api:
-    build: ./agent-api
-    ports:
-      - "8000:8000"
-    environment:
-      - OPENAI_API_KEY=${OPENAI_API_KEY}
-      - BROWSER_CDP_URL=http://browser:9222
-      - ANONYMIZED_TELEMETRY=false
-    depends_on:
-      browser:
-        condition: service_healthy
-    networks:
-      - sandbox
-
-networks:
-  sandbox:
-    driver: bridge

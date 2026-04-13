@@ -2,6 +2,7 @@
 
 export interface SubmitTaskMessage {
   type: "submit_task";
+  client_id: string;
   task: string;
   sensitive_data?: Record<string, string> | null;
   model: string;
@@ -10,6 +11,7 @@ export interface SubmitTaskMessage {
 
 export interface InputResponseMessage {
   type: "input_response";
+  client_id: string;
   task_id: string;
   request_id: string;
   value: string;
@@ -17,15 +19,18 @@ export interface InputResponseMessage {
 
 export interface StopTaskMessage {
   type: "stop_task";
+  client_id: string;
   task_id: string;
 }
 
 export interface CreateSessionMessage {
   type: "create_session";
+  client_id: string;
 }
 
 export interface CloseSessionMessage {
   type: "close_session";
+  client_id: string;
 }
 
 export type OutgoingMessage =
@@ -81,10 +86,12 @@ export interface TaskFailedMessage {
 
 export interface SessionCreatedMessage {
   type: "session_created";
+  client_id: string;
 }
 
 export interface SessionClosedMessage {
   type: "session_closed";
+  client_id: string;
 }
 
 export type IncomingMessage =

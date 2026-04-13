@@ -65,3 +65,17 @@ export function useWebSocket(url: string) {
 
   return { sendMessage, lastMessage, isConnected };
 }
+
+/**
+ * Get or create a persistent client ID stored in localStorage.
+ */
+export function getClientId(): string {
+  const KEY = "xstocks_client_id";
+  if (typeof window === "undefined") return "";
+  let id = localStorage.getItem(KEY);
+  if (!id) {
+    id = crypto.randomUUID();
+    localStorage.setItem(KEY, id);
+  }
+  return id;
+}

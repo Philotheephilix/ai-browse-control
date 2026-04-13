@@ -21,40 +21,32 @@ async def run_task(
     max_steps: int,
     ws_manager: WSManager,
     task_id: str,
+    client_id: str,
     browser_session: BrowserSession,
 ) -> dict:
-    """Run a browser agent task and return the result summary.
-
-    Returns a dict with keys: result, extracted_content, urls_visited,
-    duration_seconds.
-    """
+    """Run a browser agent task and return the result summary."""
     start = time.monotonic()
-    tools = create_tools(ws_manager, task_id)
+    tools = create_tools(ws_manager, task_id, client_id)
     llm = ChatOpenAI(model=model)
 
     step_counter = 0
 
     async def _on_step_done(
-        browser_state,  # BrowserStateSummary
-        agent_output,   # AgentOutput
+        browser_state,
+        agent_output,
         step_index: int,
     ) -> None:
         nonlocal step_counter
         step_counter += 1
 
-        # Extract action name and description from the agent output.
         action_name = ""
         description = ""
         if agent_output and agent_output.action:
             first = agent_output.action[0]
             dumped = first.model_dump(exclude_none=True, mode="json")
-            # The dumped dict has a single key which is the action name.
             for key, val in dumped.items():
                 action_name = key
-                if isinstance(val, dict):
-                    description = str(val)
-                else:
-                    description = str(val)
+                description = str(val)
                 break
 
         if agent_output and agent_output.next_goal:
@@ -66,15 +58,14 @@ async def run_task(
             action=action_name,
             description=description,
         )
-        await ws_manager.broadcast(step_msg.model_dump())
+        await ws_manager.send(client_id, step_msg.model_dump())
 
-        # Forward screenshot if available.
         if browser_state and browser_state.screenshot:
             shot_msg = Screenshot(
                 task_id=task_id,
                 image=browser_state.screenshot,
             )
-            await ws_manager.broadcast(shot_msg.model_dump())
+            await ws_manager.send(client_id, shot_msg.model_dump())
 
     try:
         agent = Agent(
@@ -110,7 +101,7 @@ async def run_task(
         duration = time.monotonic() - start
         logger.exception("Agent task %s failed", task_id)
         fail_msg = TaskFailed(task_id=task_id, error=str(exc))
-        await ws_manager.broadcast(fail_msg.model_dump())
+        await ws_manager.send(client_id, fail_msg.model_dump())
         return {
             "result": "",
             "extracted_content": [],

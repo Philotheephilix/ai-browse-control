@@ -1,0 +1,23 @@
+#!/usr/bin/pulseaudio -nF
+
+# No automatic device detection -- we control everything
+.nofail
+
+# Load native protocol for local clients (Chrome)
+load-module module-native-protocol-unix
+
+# Load TCP protocol for host access (port 4713, no auth)
+load-module module-native-protocol-tcp port=4713 auth-anonymous=1 listen=0.0.0.0
+
+# Virtual sink: where Chrome sends meeting audio output
+# Monitor source "meeting_output.monitor" lets you capture this audio
+load-module module-null-sink sink_name=meeting_output sink_properties=device.description="Meeting_Output"
+
+# Virtual source: what Chrome sees as the microphone
+# Feed audio into this via "pactl upload-sample" or pipe to the sink
+load-module module-null-sink sink_name=meeting_input_sink sink_properties=device.description="Meeting_Input_Sink"
+load-module module-remap-source source_name=meeting_input master=meeting_input_sink.monitor source_properties=device.description="Meeting_Input"
+
+# Set defaults
+set-default-sink meeting_output
+set-default-source meeting_input

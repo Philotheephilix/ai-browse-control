@@ -12,6 +12,7 @@ from pydantic import BaseModel, Field
 
 class SubmitTask(BaseModel):
     type: Literal["submit_task"] = "submit_task"
+    client_id: str
     task: str
     sensitive_data: dict[str, str] | None = None
     model: str = "gpt-4.1"
@@ -20,6 +21,7 @@ class SubmitTask(BaseModel):
 
 class InputResponse(BaseModel):
     type: Literal["input_response"] = "input_response"
+    client_id: str
     task_id: str
     request_id: str
     value: str
@@ -27,15 +29,18 @@ class InputResponse(BaseModel):
 
 class StopTask(BaseModel):
     type: Literal["stop_task"] = "stop_task"
+    client_id: str
     task_id: str
 
 
 class CreateSession(BaseModel):
     type: Literal["create_session"] = "create_session"
+    client_id: str
 
 
 class CloseSession(BaseModel):
     type: Literal["close_session"] = "close_session"
+    client_id: str
 
 
 InboundMessage = Annotated[
@@ -91,10 +96,12 @@ class TaskFailed(BaseModel):
 
 class SessionCreated(BaseModel):
     type: Literal["session_created"] = "session_created"
+    client_id: str
 
 
 class SessionClosed(BaseModel):
     type: Literal["session_closed"] = "session_closed"
+    client_id: str
 
 
 OutboundMessage = Union[

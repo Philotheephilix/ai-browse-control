@@ -35,7 +35,7 @@ class AskHumanParams(BaseModel):
     question: str
 
 
-def create_tools(ws_manager: WSManager, task_id: str) -> Tools:
+def create_tools(ws_manager: WSManager, task_id: str, client_id: str) -> Tools:
     """Build a Tools instance with the ask_human action registered."""
     tools = Tools()
 
@@ -56,7 +56,7 @@ def create_tools(ws_manager: WSManager, task_id: str) -> Tools:
             request_id=request_id,
             prompt=params.question,
         )
-        await ws_manager.broadcast(msg.model_dump())
+        await ws_manager.send(client_id, msg.model_dump())
 
         try:
             await asyncio.wait_for(event.wait(), timeout=HUMAN_INPUT_TIMEOUT)

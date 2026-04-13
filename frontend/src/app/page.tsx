@@ -1,14 +1,14 @@
 "use client";
 
 import { useState, useEffect, useRef } from "react";
-import { useWebSocket } from "@/lib/ws";
+import { useWebSocket, getClientId } from "@/lib/ws";
 import {
   StepUpdateMessage,
   NeedInputMessage,
   IncomingMessage,
 } from "@/lib/types";
 
-const WS_URL = process.env.NEXT_PUBLIC_WS_URL || "ws://localhost:8000/ws";
+const WS_BASE = process.env.NEXT_PUBLIC_WS_URL || "ws://localhost:8000/ws";
 
 const MODELS = ["gpt-4.1", "gpt-4.1-mini", "gpt-4o", "gpt-4o-mini"];
 
@@ -21,7 +21,9 @@ interface SensitiveField {
 }
 
 export default function Home() {
-  const { sendMessage, lastMessage, isConnected } = useWebSocket(WS_URL);
+  const [clientId] = useState(() => getClientId());
+  const wsUrl = `${WS_BASE}?client_id=${clientId}`;
+  const { sendMessage, lastMessage, isConnected } = useWebSocket(wsUrl);
 
   // Task form state
   const [taskDescription, setTaskDescription] = useState("");
@@ -124,6 +126,7 @@ export default function Home() {
 
     sendMessage({
       type: "submit_task",
+      client_id: clientId,
       task: taskDescription,
       sensitive_data: sensitiveData,
       model,
@@ -138,16 +141,16 @@ export default function Home() {
   }
 
   function handleCreateSession() {
-    sendMessage({ type: "create_session" });
+    sendMessage({ type: "create_session", client_id: clientId });
   }
 
   function handleCloseSession() {
-    sendMessage({ type: "close_session" });
+    sendMessage({ type: "close_session", client_id: clientId });
   }
 
   function handleStopTask() {
     if (taskId) {
-      sendMessage({ type: "stop_task", task_id: taskId });
+      sendMessage({ type: "stop_task", client_id: clientId, task_id: taskId });
     }
   }
 
@@ -155,6 +158,7 @@ export default function Home() {
     if (inputRequest && inputValue.trim()) {
       sendMessage({
         type: "input_response",
+        client_id: clientId,
         task_id: inputRequest.task_id,
         request_id: inputRequest.request_id,
         value: inputValue.trim(),
@@ -196,15 +200,20 @@ export default function Home() {
         <h1 className="text-lg font-semibold tracking-tight">
           XStocks Browser Agent
         </h1>
-        <div className="flex items-center gap-2 text-sm">
-          <span
-            className={`inline-block w-2 h-2 rounded-full ${
-              isConnected ? "bg-emerald-500" : "bg-red-500"
-            }`}
-          />
-          <span className="text-zinc-400">
-            {isConnected ? "Connected" : "Disconnected"}
+        <div className="flex items-center gap-4 text-sm">
+          <span className="text-zinc-500 font-mono text-xs" title="Client ID">
+            {clientId.slice(0, 8)}
           </span>
+          <div className="flex items-center gap-2">
+            <span
+              className={`inline-block w-2 h-2 rounded-full ${
+                isConnected ? "bg-emerald-500" : "bg-red-500"
+              }`}
+            />
+            <span className="text-zinc-400">
+              {isConnected ? "Connected" : "Disconnected"}
+            </span>
+          </div>
         </div>
       </header>
 
